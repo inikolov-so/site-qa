@@ -43,15 +43,17 @@ jobs:
           xcrun simctl io "$UDID" screenshot ../out/bar.png
       - name: Жестовете
         run: |
-          xcrun simctl openurl "$UDID" "http://127.0.0.1:8000/${{ inputs.page }}"; sleep 25
+          for i in 1 2 3 4; do xcrun simctl openurl "$UDID" "http://127.0.0.1:8000/${{ inputs.page }}" && break; sleep 15; done; sleep 25
           xcrun simctl io "$UDID" screenshot out/load.png
-          xcrun simctl openurl "$UDID" "http://127.0.0.1:8000/${{ inputs.page }}"; sleep 8
+          for i in 1 2 3 4; do xcrun simctl openurl "$UDID" "http://127.0.0.1:8000/${{ inputs.page }}" && break; sleep 15; done; sleep 8
           python3 -c "import time;print(time.time())" > out/rec_start.txt
           xcrun simctl io "$UDID" recordVideo --codec h264 --force out/rec.mov & R=$!
           sleep 2
           (cd ios-gesture && xcodebuild test-without-building -project Gesture.xcodeproj -scheme Gesture -destination "id=$UDID" -derivedDataPath dd -only-testing:GestureTests/GestureTests/testScroll 2>&1 | tee ../out/test.txt | tail -5) || true
           kill -INT $R; wait $R || true
-          xcrun simctl io "$UDID" screenshot out/end.png; ls -la out
+          xcrun simctl io "$UDID" screenshot out/end.png
+          # суровият запис е ~1 GB: свива се до широчина за белезите
+          avconvert --source out/rec.mov --output out/rec_s.mov --preset PresetHEVCHighestQuality --replace && [ -s out/rec_s.mov ] && mv out/rec_s.mov out/rec.mov; ls -la out
       - name: Шифроване на резултатите
         if: always()
         run: if [ -d out ]; then tar czf out.tgz out && openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -md sha256 -salt -pass file:.qa_key -in out.tgz -out out.tgz.enc && rm -rf out out.tgz; fi

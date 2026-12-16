@@ -3,13 +3,14 @@
 import sys, functools, json, time, os
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
 PROBE = r"""<script>(function(){
-var L=[],q=function(s){return document.querySelector(s)};
+window.__filmTrace=window.__filmTrace||[];var L=[],lost=0,q=function(s){return document.querySelector(s)};
 function f(t){var st=q('.film__stage'),m=q('.film__media'),c=q('.film__canvas.is-on'),x=q('.film__fx'),e=q('.film'),v=window.visualViewport;
  if(st){var r=st.getBoundingClientRect(),mr=m.getBoundingClientRect();
- L.push([Math.round(t*10)/10,Math.round(scrollY*100)/100,+r.top.toFixed(2),+r.height.toFixed(2),+mr.top.toFixed(2),+mr.height.toFixed(2),innerHeight,v?+v.height.toFixed(2):0,v?+v.offsetTop.toFixed(2):0,+(e.dataset.s||-1),c?c.width:0,c?c.height:0,x?x.width:0,x?x.height:0,x?+(x.style.opacity||0):0,document.documentElement.scrollHeight,m.style.transform||''])}
+ L.push([Math.round(t*10)/10,Math.round(scrollY*100)/100,+r.top.toFixed(2),+r.height.toFixed(2),+mr.top.toFixed(2),+mr.height.toFixed(2),innerHeight,v?+v.height.toFixed(2):0,v?+v.offsetTop.toFixed(2):0,+(e.dataset.s||-1),c?c.width:0,c?c.height:0,x?x.width:0,x?x.height:0,x?+(x.style.opacity||0):0,document.documentElement.scrollHeight,m.style.transform||'',(function(){var z=__filmTrace,k=z.length?z[z.length-1]:null;if(z.length>400)z.splice(0,300);return k?k[0]*60+k[1]+(k[2]?0:.5):-1})(),x?+getComputedStyle(x).opacity:-1])}
  requestAnimationFrame(f)}
 requestAnimationFrame(f);
 setInterval(function(){if(!L.length)return;var b=L;L=[];fetch('/__log',{method:'POST',body:JSON.stringify(b)}).catch(function(){})},1000);
+document.addEventListener('webglcontextlost',function(){fetch('/__mark?webglcontextlost',{method:'POST'})},true);addEventListener('error',function(e){fetch('/__mark?js-'+encodeURIComponent(e.message),{method:'POST'})});
 addEventListener('load',function(){setTimeout(function(){var st=q('.film__stage');if(!st)return;
  // белези: квадрат в лепкавата сцена, квадрат в кадъра и квадрат с fixed → къде са наистина на екрана се вижда във видеото
  [['#f0f',st,0],['#0f0',q('.film__media'),16],['#ff0',document.body,32]].forEach(function(a){var d=document.createElement('i');d.style.cssText='position:'+(a[1]===document.body?'fixed':'absolute')+';left:'+a[2]+'px;top:300px;width:14px;height:14px;z-index:99;pointer-events:none;background:'+a[0];a[1].appendChild(d)});
