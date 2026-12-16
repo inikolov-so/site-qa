@@ -35,3 +35,13 @@ for i, n in enumerate(COL, 1):
     v = Y[:, i]; g = ~np.isnan(v)
     if g.sum() < 5: print(n, "няма белег"); continue
     e = np.abs(np.diff(v[g])); print(f"{n:6s} на екрана: {np.nanmin(v):.1f} … {np.nanmax(v):.1f} pt, скокове >1pt: {(e>1).sum()}, >4pt: {(e>4).sum()}, най-голям {e.max():.1f}")
+# подписът на треперенето: белегът отскача за 1–3 кадъра и се връща на същото място
+def shake(v):
+    out = []
+    for i in range(1, len(v) - 4):
+        if np.isnan(v[i - 1]) or np.isnan(v[i]) or abs(v[i] - v[i - 1]) < 1.2: continue
+        for k in (1, 2, 3):
+            if not np.isnan(v[i + k]) and abs(v[i + k] - v[i - 1]) < 0.7: out.append((i, v[i] - v[i - 1])); break
+    return out
+for i, n in enumerate(COL, 1):
+    q = shake(Y[:, i]); print(f"{n:6s} ТРЕПЕРЕНЕ (отскок и връщане): {len(q)}", " най-голям", round(max([abs(a) for _, a in q] or [0]), 1), "pt", [(round(Y[k, 0] / 1000, 1), round(float(a), 1)) for k, a in q[:12]])

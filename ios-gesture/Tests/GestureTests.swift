@@ -40,10 +40,15 @@ final class GestureTests: XCTestCase {
             return false
         }
         print("QA Apps", tap("Apps")); print("QA Safari", tap("Safari"))
-        for _ in 0..<3 { s.swipeUp(velocity: .slow) }
         sleep(1)
-        print("QA TREE", s.debugDescription.prefix(9000))
-        print("QA Top", tap("Top"))
+        var ok = false
+        for _ in 0..<14 {
+            let q = s.descendants(matching: .any).matching(NSPredicate(format: "label == 'Top' OR label == 'Top, Tabs' OR label == 'Address Bar at Top'")).firstMatch
+            if q.exists && q.isHittable { q.tap(); ok = true; break }
+            s.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.7)).press(forDuration: 0.05, thenDragTo: s.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.45)))
+            let t = s.staticTexts["Tabs"]; if t.exists && t.isHittable { print("QA TREE", s.debugDescription.prefix(14000)) }
+        }
+        print("QA Top", ok)
         sleep(1)
         let a = XCTAttachment(screenshot: s.screenshot()); a.lifetime = .keepAlways; add(a)
     }
@@ -51,7 +56,10 @@ final class GestureTests: XCTestCase {
     func testScroll() {
         let app = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         app.activate()
-        sleep(12)
+        sleep(10)
+        // подсказката на Safari („View Bookmarks…“) лежи върху страницата и гълта жестовете
+        for n in ["Close", "close", "Dismiss", "xmark"] { let b = app.buttons[n]; if b.exists && b.isHittable { b.tap(); break } }
+        app.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap(); sleep(3)
         mark("start")
         // обикновен скрол: умерени плъзгания с инерция, с пауза за четене
         for i in 0..<9 { mark("norm\(i)"); drag(app, 0.74, 0.36, 1100); usleep(1_900_000) }
