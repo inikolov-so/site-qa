@@ -1,10 +1,21 @@
 import XCTest
+import ObjectiveC
 
 // Истински пръст в истинския Safari на симулатора: плъзгане с инерция, бавно плъзгане и спиране.
 // Адресът идва от TEST_RUNNER_QA_URL; TEST_RUNNER_QA_BAR=top слага лентата на Safari горе (както е при Иво).
 final class GestureTests: XCTestCase {
     let env = ProcessInfo.processInfo.environment
-    override func setUp() { continueAfterFailure = true }
+    override func setUp() { continueAfterFailure = true; Self.noIdle }
+
+    // XCUITest чака приложението да „замре“ преди всеки жест; страница с жива картинка никога не замира и жестовете идват през минута
+    static let noIdle: Void = {
+        guard let c: AnyClass = NSClassFromString("XCUIApplicationProcess") else { print("QA няма XCUIApplicationProcess"); return }
+        let one: @convention(block) (AnyObject, Bool) -> Void = { _, _ in }
+        let two: @convention(block) (AnyObject, Bool, Bool) -> Void = { _, _, _ in }
+        for (n, b) in [("waitForQuiescenceIncludingAnimationsIdle:", one as Any), ("waitForQuiescenceIncludingAnimationsIdle:isPreEvent:", two as Any)] {
+            if let m = class_getInstanceMethod(c, NSSelectorFromString(n)) { method_setImplementation(m, imp_implementationWithBlock(b)); print("QA без чакане", n) }
+        }
+    }()
 
     func mark(_ name: String) {
         var r = URLRequest(url: URL(string: "http://127.0.0.1:8000/__mark?" + name)!); r.httpMethod = "POST"
