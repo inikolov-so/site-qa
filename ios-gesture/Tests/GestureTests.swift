@@ -1,0 +1,55 @@
+import XCTest
+
+// Истински пръст в истинския Safari на симулатора: плъзгане с инерция, бавно плъзгане и спиране.
+// Адресът идва от TEST_RUNNER_QA_URL; TEST_RUNNER_QA_BAR=top слага лентата на Safari горе (както е при Иво).
+final class GestureTests: XCTestCase {
+    let env = ProcessInfo.processInfo.environment
+    override func setUp() { continueAfterFailure = true }
+
+    func mark(_ name: String) {
+        var r = URLRequest(url: URL(string: "http://127.0.0.1:8000/__mark?" + name)!); r.httpMethod = "POST"
+        let s = DispatchSemaphore(value: 0)
+        URLSession.shared.dataTask(with: r) { _, _, _ in s.signal() }.resume()
+        _ = s.wait(timeout: .now() + 3)
+    }
+    func drag(_ app: XCUIApplication, _ from: CGFloat, _ to: CGFloat, _ v: CGFloat, hold: Double = 0) {
+        let a = app.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: from))
+        let b = app.coordinate(withNormalizedOffset: CGVector(dx: 0.62, dy: to))
+        a.press(forDuration: 0.02, thenDragTo: b, withVelocity: XCUIGestureVelocity(rawValue: v), thenHoldForDuration: hold)
+    }
+
+    func testBar() {   // Настройки → Apps → Safari → Tabs
+        guard env["QA_BAR"] == "top" else { return }
+        let s = XCUIApplication(bundleIdentifier: "com.apple.Preferences"); s.launch()
+        func tap(_ label: String) -> Bool {
+            for _ in 0..<12 {
+                for q in [s.buttons[label], s.cells[label], s.cells.staticTexts[label].firstMatch, s.staticTexts[label].firstMatch, s.images[label]] where q.exists && q.isHittable { q.tap(); sleep(2); return true }
+                s.swipeUp(velocity: .slow)
+            }
+            return false
+        }
+        print("QA Apps", tap("Apps")); print("QA Safari", tap("Safari"))
+        for _ in 0..<3 { s.swipeUp(velocity: .slow) }
+        sleep(1)
+        print("QA TREE", s.debugDescription.prefix(9000))
+        print("QA Top", tap("Top"))
+        sleep(1)
+        let a = XCTAttachment(screenshot: s.screenshot()); a.lifetime = .keepAlways; add(a)
+    }
+
+    func testScroll() {
+        let app = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
+        app.activate()
+        sleep(12)
+        mark("start")
+        // обикновен скрол: умерени плъзгания с инерция, с пауза за четене
+        for i in 0..<9 { mark("norm\(i)"); drag(app, 0.74, 0.36, 1100); usleep(1_900_000) }
+        mark("up"); for i in 0..<5 { mark("up\(i)"); drag(app, 0.34, 0.74, 1300); usleep(1_500_000) }
+        // бавно, с пръст на екрана
+        for i in 0..<5 { mark("slow\(i)"); drag(app, 0.74, 0.40, 260, hold: 0.6); usleep(1_200_000) }
+        // силни плъзгания едно след друго
+        for i in 0..<8 { mark("fast\(i)"); drag(app, 0.78, 0.28, 3200); usleep(500_000) }
+        usleep(2_500_000)
+        mark("end"); sleep(2)
+    }
+}
